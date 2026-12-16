@@ -38,6 +38,11 @@ public abstract class PetTransformProtectionMixin {
         if (blocked(player, form)) cir.setReturnValue(false);
     }
 
+    @Inject(method = "forceTransform", at = @At("HEAD"), cancellable = true)
+    private static void botb$blockForcedHumanTransformation(PlayerEntity player, IForm form, boolean immediate, CallbackInfoReturnable<Boolean> cir) {
+        if (blocked(player, form)) cir.setReturnValue(false);
+    }
+
     @Inject(method = "immediatelyTransform", at = @At("RETURN"))
     private static void botb$finishDirectTransform(PlayerEntity player, IForm form, CallbackInfoReturnable<Boolean> cir) {
         // An immediate change skips SSC's animation-end callback, which normally releases this lock.

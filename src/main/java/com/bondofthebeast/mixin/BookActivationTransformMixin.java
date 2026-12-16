@@ -29,4 +29,10 @@ public class BookActivationTransformMixin {
         if (!BondRules.hasOpenedBook(player) && form != RegPlayerForms.ORIGINAL_SHIFTER && form != RegPlayerForms.ORIGINAL_BEFORE_ENABLE)
             cir.setReturnValue(false);
     }
+
+    @Inject(method = "forceTransform", at = @At("HEAD"), cancellable = true)
+    private static void botb$requireBookForForcedForm(PlayerEntity player, IForm form, boolean immediate, CallbackInfoReturnable<Boolean> cir) {
+        if (!BondRules.hasOpenedBook(player) && form != RegPlayerForms.ORIGINAL_SHIFTER && form != RegPlayerForms.ORIGINAL_BEFORE_ENABLE)
+            cir.setReturnValue(false);
+    }
 }
