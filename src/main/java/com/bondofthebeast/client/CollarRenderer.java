@@ -14,8 +14,8 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Identifier;
 
-import net.onixary.shapeShifterCurseFabric.player_form.ability.PlayerFormComponent;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.RegPlayerFormComponent;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormComponent;
 import net.onixary.shapeShifterCurseFabric.player_form.PlayerFormBodyType;
 
 public class CollarRenderer implements TrinketRenderer {
@@ -41,12 +41,13 @@ public class CollarRenderer implements TrinketRenderer {
     public void render(ItemStack stack, SlotReference slotReference, EntityModel<? extends LivingEntity> contextModel, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, LivingEntity entity, float limbAngle, float limbDistance, float tickDelta, float animationProgress, float headYaw, float headPitch) {
         if (entity instanceof PlayerEntity player && contextModel instanceof PlayerEntityModel<?> playerModel) {
             PlayerFormComponent formComponent = (PlayerFormComponent) RegPlayerFormComponent.PLAYER_FORM.get(player);
+            if (formComponent != null && FormCollarLayer.supports(formComponent.nowForm)) return;
             String formId = "none";
             boolean isFeral = false;
 
-            if (formComponent != null && formComponent.getCurrentForm() != null) {
-                formId = formComponent.getCurrentForm().getIDString();
-                isFeral = formComponent.getCurrentForm().getBodyType() == PlayerFormBodyType.FERAL;
+            if (formComponent != null && formComponent.nowForm != null) {
+                formId = formComponent.nowForm.getFormID().toString();
+                isFeral = formComponent.nowForm.getBodyType() == PlayerFormBodyType.FERAL;
             }
 
             matrices.push();

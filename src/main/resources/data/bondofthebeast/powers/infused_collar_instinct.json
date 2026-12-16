@@ -1,0 +1,20 @@
+{
+  "type": "shape-shifter-curse:add_sustained_instinct",
+  "instinct_effect_id": "bondofthebeast:infused_collar",
+  "value": 0.0075,
+  "duration": 1,
+  "condition": {
+    "type": "apoli:and",
+    "conditions": [
+      {
+        "type": "bondofthebeast:infused"
+      },
+      {
+        "type": "bondofthebeast:has_instinct"
+      },
+      {
+        "type": "bondofthebeast:extras_not_loaded"
+      }
+    ]
+  }
+}

@@ -4,10 +4,11 @@ import com.bondofthebeast.component.ModComponents;
 import dev.emi.trinkets.api.TrinketsApi;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import net.onixary.shapeShifterCurseFabric.player_form.PlayerFormBodyType;
-import net.onixary.shapeShifterCurseFabric.player_form.PlayerFormBase;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.RegPlayerFormComponent;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormComponent;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 
 import java.util.List;
 
@@ -18,8 +19,8 @@ public final class BondRules {
     private BondRules() {}
 
     public static boolean isAllay(PlayerEntity player) {
-        var form = RegPlayerFormComponent.PLAYER_FORM.get(player).getCurrentForm();
-        return form != null && form.FormID.getPath().contains("allay");
+        var form = RegPlayerFormComponent.PLAYER_FORM.get(player);
+        return form != null && form.nowForm != null && form.nowForm.isSoftEquals(RegPlayerForms.ALLAY_SP);
     }
 
     public static boolean protectedFromForcedTaming(PlayerEntity player) {
@@ -31,22 +32,22 @@ public final class BondRules {
                 .map(c -> c.isEquipped(ModItems.DUSTGUARD_AMULET)).orElse(false);
     }
 
-    public static boolean blocksHumanReturn(PlayerEntity player, PlayerFormBase target) {
+    public static boolean blocksHumanReturn(PlayerEntity player, IForm target) {
         return ModComponents.PLAYER_BOND.get(player).hasOwner() &&
-                RegPlayerFormComponent.PLAYER_FORM.get(player).getCurrentForm() == RegPlayerForms.FERAL_CAT_SP &&
-                (target == RegPlayerForms.ORIGINAL_SHIFTER || target == RegPlayerForms.ORIGINAL_BEFORE_ENABLE);
+                RegPlayerForms.FERAL_CAT_SP.isSoftEquals(RegPlayerFormComponent.PLAYER_FORM.get(player).nowForm) &&
+                (RegPlayerForms.ORIGINAL_SHIFTER.isSoftEquals(target) || RegPlayerForms.ORIGINAL_BEFORE_ENABLE.isSoftEquals(target));
     }
 
     public static boolean hasOpenedBook(PlayerEntity player) {
-        var form = RegPlayerFormComponent.PLAYER_FORM.get(player).getCurrentForm();
-        return form != null && !form.FormID.getPath().equals("original_before_enable");
+        var form = RegPlayerFormComponent.PLAYER_FORM.get(player).nowForm;
+        return form != null && !RegPlayerForms.ORIGINAL_BEFORE_ENABLE.isSoftEquals(form);
     }
 
     public static boolean canOwn(PlayerEntity player) {
-        var form = RegPlayerFormComponent.PLAYER_FORM.get(player).getCurrentForm();
+        var form = RegPlayerFormComponent.PLAYER_FORM.get(player).nowForm;
         return !ModComponents.PLAYER_BOND.get(player).hasOwner() && form != null && (isAllay(player) ||
-                (form.getBodyType() != PlayerFormBodyType.FERAL &&
-                        (form.getIndex() < 2 || (form.getIndex() == 2 && hasClarity(player)))));
+                (!canBePet(player) && form.getBodyType() != PlayerFormBodyType.FERAL &&
+                        (form.getFormTier() < 3 || (form.getFormTier() == 3 && hasClarity(player)))));
     }
 
     public static boolean hasClarity(PlayerEntity player) {
@@ -56,26 +57,23 @@ public final class BondRules {
 
     public static boolean canBePet(PlayerEntity player) {
         if (!hasOpenedBook(player)) return false;
-        var form = RegPlayerFormComponent.PLAYER_FORM.get(player).getCurrentForm();
-        if (form == null || isAllay(player) || form.getIndex() < 2) return false;
-        var group = form.getGroup();
-        if (group == null) return form.getIndex() >= 3;
-        for (int next = form.getIndex() + 1; next <= 5; next++) if (group.hasForm(next)) return false;
-        return true;
+        var form = RegPlayerFormComponent.PLAYER_FORM.get(player).nowForm;
+        if (form == null || isAllay(player)) return false;
+        return FormUtils.FinalForm.hasFlag(form) || FormUtils.SpecialForm.hasFlag(form) || form.getFormTier() >= 4;
     }
 
     public static boolean canObey(PlayerEntity player) {
         var bond = ModComponents.PLAYER_BOND.get(player);
         return bond.hasOwner() && !ForcedTamingService.freeWindow(player) &&
-                (!CommandControl.temporary(player) || ForcedTamingService.stage(player) >= 0);
+                (!CommandControl.temporary(player) || ForcedTamingService.stage(player) >= 1);
     }
 
     public static int requiredStage(String command) {
         return switch (command) {
-            case "sit", "nobreak" -> 0;
-            case "tp", "inventory" -> 1;
-            case "armor", "absorb" -> 2;
-            case "blocks" -> 3;
+            case "sit", "nobreak" -> 1;
+            case "tp", "inventory" -> 2;
+            case "armor", "absorb" -> 3;
+            case "blocks" -> 4;
             default -> 99;
         };
     }

@@ -3,43 +3,53 @@ package com.bondofthebeast.mixin;
 import com.bondofthebeast.ForcedTamingService;
 import com.bondofthebeast.CollarCatalystService;
 import com.bondofthebeast.component.ModComponents;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.RegPlayerFormComponent;
-import net.onixary.shapeShifterCurseFabric.player_form.instinct.InstinctTicker;
-import net.onixary.shapeShifterCurseFabric.player_form.instinct.PlayerInstinctComponent;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormComponent;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.InstinctUtils;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(value = InstinctTicker.class, remap = false)
+import java.util.HashMap;
+
+
+@Mixin(value = InstinctUtils.class, remap = false)
 public class ForcedInstinctMixin {
-    @Inject(method = "calculateCurrentRate", at = @At("RETURN"), cancellable = true, order = 1100)
-    private static void botb$slowReservoir(PlayerEntity player, PlayerInstinctComponent comp, CallbackInfoReturnable<Float> cir) {
-        int stage = ForcedTamingService.stage(player);
+    @Inject(method = "getBaseInstinctRate", at = @At("RETURN"), cancellable = true, order = 1100)
+    private static void botb$slowReservoir(PlayerEntity player, CallbackInfoReturnable<Float> cir) {
+        var form = RegPlayerFormComponent.PLAYER_FORM.get(player).nowForm;
+        if (form == null || FormUtils.NoInstinct.hasFlag(form)) return;
+        if (ForcedTamingService.freeWindow(player)) {
+            cir.setReturnValue(0.0f);
+            return;
+        }
         float rate = cir.getReturnValue();
-        boolean forced = ModComponents.PLAYER_BOND.get(player).getForcedBond().forced;
-        if (stage >= 0 && stage < 3 && ForcedTamingService.sleepingOnPetBed(player) && player.isAlive() &&
-                !player.isCreative() && !player.isSpectator()) rate += ForcedTamingService.BED_RATE_PER_TICK;
-        // SSC fills the native stage-2 bar immediately. Forced bonds need a real escape period.
-        if (CollarCatalystService.gradualFinalStage(player)) rate -= 100;
-        if (forced && ForcedTamingService.freeWindow(player)) rate = 0;
-        else if (stage >= 0 && stage < 3 && CollarCatalystService.active(player))
-            rate += ForcedTamingService.INFUSED_RATE_PER_TICK;
+        if (FormUtils.LockInstinct.hasFlag(form) && CollarCatalystService.gradualFinalStage(player)) rate = 0;
+        if (player.isAlive() && !player.isCreative() && !player.isSpectator()) {
+            if (ForcedTamingService.sleepingOnPetBed(player)) rate += ForcedTamingService.BED_RATE_PER_TICK;
+        }
         cir.setReturnValue(rate);
     }
 
+    @WrapOperation(method = "serverTick", at = @At(value = "INVOKE", target = "Lnet/onixary/shapeShifterCurseFabric/player_form/utils/InstinctUtils;calcRate(Ljava/util/HashMap;Z)F"))
+    private static float botb$pauseResistanceEffects(HashMap<net.minecraft.util.Identifier, InstinctUtils.InstinctEffect> effects,
+                                                   boolean checkExist, Operation<Float> original, @Local ServerPlayerEntity player) {
+        return ForcedTamingService.freeWindow(player) ? 0 : original.call(effects, checkExist);
+    }
     @Inject(method = "checkThreshold", at = @At("HEAD"), cancellable = true)
-    private static void botb$finalStage(ServerPlayerEntity player, PlayerInstinctComponent comp, CallbackInfo ci) {
+    private static void botb$finalStage(ServerPlayerEntity player, float instinctValue, CallbackInfo ci) {
+        if (ForcedTamingService.freeWindow(player)) { ci.cancel(); return; }
         if (!CollarCatalystService.gradualFinalStage(player)) return;
-        if (comp.instinctValue >= 100 && !ForcedTamingService.freeWindow(player)) {
-            var group = RegPlayerFormComponent.PLAYER_FORM.get(player).getCurrentForm().getGroup();
-            if (group != null && group.hasForm(3)) {
-                var state = ModComponents.PLAYER_BOND.get(player).getForcedBond();
-                if (state.finalWarningTicks < 0) state.finalWarningTicks = ForcedTamingService.WARNING_TICKS;
-            }
+        if (instinctValue >= 100) {
+            var state = ModComponents.PLAYER_BOND.get(player).getForcedBond();
+            if (state.finalWarningTicks < 0) state.finalWarningTicks = ForcedTamingService.WARNING_TICKS;
         }
         ci.cancel();
     }
