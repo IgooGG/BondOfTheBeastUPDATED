@@ -52,11 +52,11 @@ public class PetBedBlock extends BlockWithEntity {
         int stage = -1;
         String formIdStr = "";
         try {
-            var sscComp = net.onixary.shapeShifterCurseFabric.player_form.ability.RegPlayerFormComponent.PLAYER_FORM.get(player);
-            if (sscComp != null && sscComp.getCurrentForm() != null) {
-                stage = sscComp.getCurrentForm().getIndex();
-                if (sscComp.getCurrentForm().FormID != null) {
-                    formIdStr = sscComp.getCurrentForm().FormID.toString().toLowerCase();
+            var sscComp = net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormComponent.PLAYER_FORM.get(player);
+            if (sscComp != null && sscComp.nowForm != null) {
+                stage = sscComp.nowForm.getFormTier();
+                if (sscComp.nowForm.getFormID() != null) {
+                    formIdStr = sscComp.nowForm.getFormID().toString().toLowerCase();
                 }
             }
         } catch (Exception ignored) {}
@@ -64,13 +64,13 @@ public class PetBedBlock extends BlockWithEntity {
         if (formIdStr.contains("original_before_enable") || formIdStr.contains("original_shifter") || formIdStr.contains("allay")) {
             return -1;
         }
-        if (formIdStr.contains("_sp") || stage == 3) {
+        if (com.bondofthebeast.BondRules.canBePet(player)) {
             return 3;
         }
-        if (stage == 0 || stage == 1) {
+        if (stage == 1 || stage == 2) {
             return 0;
         }
-        if (stage == 2) {
+        if (stage == 3) {
             return 2;
         }
         return -1;

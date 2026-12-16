@@ -5,9 +5,9 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.RegPlayerFormComponent;
-import net.onixary.shapeShifterCurseFabric.player_form.instinct.RegPlayerInstinctComponent;
-import net.onixary.shapeShifterCurseFabric.player_form.transform.TransformManager;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.InstinctUtils;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.TransformManager;
 import net.onixary.shapeShifterCurseFabric.status_effects.attachment.EffectManager;
 
 /** The reservoir changes the wearer's form independently of ownership or bond type. */
@@ -15,13 +15,12 @@ public final class CollarCatalystService {
     private CollarCatalystService() {}
 
     public static boolean active(PlayerEntity player) {
-        return BondRules.hasOpenedBook(player) && player.isAlive() && !player.isCreative() && !player.isSpectator() &&
+        return BondRules.hasOpenedBook(player) && !BondRules.isAllay(player) && player.isAlive() && !player.isCreative() && !player.isSpectator() &&
                 ForcedTamingService.infused(player) && !ForcedTamingService.freeWindow(player);
     }
 
     public static boolean gradualFinalStage(PlayerEntity player) {
-        var form = RegPlayerFormComponent.PLAYER_FORM.get(player).getCurrentForm();
-        return form != null && form.getIndex() == 2 && form.getGroup() != null && form.getGroup().hasForm(3) &&
+        return ForcedTamingService.canAdvanceToFinal(player) &&
                 (ModComponents.PLAYER_BOND.get(player).getForcedBond().forced || active(player));
     }
 
@@ -35,7 +34,7 @@ public final class CollarCatalystService {
             return;
         }
         int stage = ForcedTamingService.stage(player);
-        if (stage < 0 && EffectManager.hasTransformativeEffect(player) && (active(player) || state.catalystWarningFromCookie)) {
+        if (stage < 1 && EffectManager.hasTransformativeEffect(player) && (active(player) || state.catalystWarningFromCookie)) {
             if (state.warningTicks < 0) state.warningTicks = ForcedTamingService.WARNING_TICKS;
             if (state.warningTicks > 0) {
                 state.warningTicks--;
@@ -49,7 +48,7 @@ public final class CollarCatalystService {
             state.warningTicks = -1;
             state.catalystWarningFromCookie = false;
         }
-        if (!gradualFinalStage(player) || RegPlayerInstinctComponent.PLAYER_INSTINCT_COMP.get(player).instinctValue < 100) {
+        if (!gradualFinalStage(player) || PlayerFormComponent.COMPONENT.get(player).instinctValue < 100) {
             state.finalWarningTicks = -1;
             syncWarningChanges(player, previousWarning, previousFinal);
             return;
@@ -62,10 +61,9 @@ public final class CollarCatalystService {
             state.finalWarningTicks--;
             if (state.finalWarningTicks % 20 == 0) showCountdownPulse(player);
         } else {
-            var form = RegPlayerFormComponent.PLAYER_FORM.get(player).getCurrentForm();
+            var target = ForcedTamingService.finalForm(player);
             state.finalWarningTicks = -1;
-            RegPlayerInstinctComponent.PLAYER_INSTINCT_COMP.get(player).instinctValue = 0;
-            TransformManager.handleDirectTransform(player, form.getGroup().getForm(3), false);
+            if (target != null && TransformManager.startTransform(player, target, null)) InstinctUtils.clearInstinct(player);
         }
         syncWarningChanges(player, previousWarning, previousFinal);
     }

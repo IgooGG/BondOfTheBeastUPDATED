@@ -12,9 +12,12 @@ public class EntityConditions {
         register(HasOwnerCondition.getFactory());
         register(HasEnergySourceCondition.getFactory());
         register(IsAllowedAnAction.getFactory());
+        register(IsInfusedCondition.getFactory());
+        register(HasInstinct.getFactory());
         register(IsInPetBed.getFactory());
         register(IsInfused.getFactory());
         register(IsSSCExtrasLoaded.getFactory());
+        register(IsSSCExtrasNotLoaded.getFactory());
     }
     private static void register(ConditionFactory<Entity> conditionFactory) {
         Registry.register(ApoliRegistries.ENTITY_CONDITION, conditionFactory.getSerializerId(), conditionFactory);

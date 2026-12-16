@@ -61,7 +61,7 @@ public class PetStatusScreen extends Screen {
             var uuid = java.util.UUID.fromString(bond.getOwnerUUID());
             var data = new StaffMainScreen.PetData(uuid, bond.getOwnerName(), false, false, false, false, false, false, false, java.util.Set.of(), java.util.Set.of(), java.util.Set.of(), true);
             var live = client.world.getPlayerByUuid(uuid);
-            if (live != null) data.formId = net.onixary.shapeShifterCurseFabric.player_form.ability.RegPlayerFormComponent.PLAYER_FORM.get(live).getCurrentForm().getIDString();
+            if (live != null) data.formId = net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormComponent.PLAYER_FORM.get(live).nowForm.getFormID().toString();
             return PetPreview.create(client, data);
         } catch (IllegalArgumentException e) { return null; }
     }
@@ -91,7 +91,7 @@ public class PetStatusScreen extends Screen {
         GrimoireStyle.fittedText(context, textRenderer, Text.translatable("gui.bondofthebeast.diary.commands"), 120, 122, 170, 0xFFB8C3D9, 0.7F);
         Text hint = Text.translatable("gui.bondofthebeast.escape_rule." +
                 (!bond.getForcedBond().forced || bond.getForcedBond().contractSigned ? "contract" :
-                        ForcedTamingService.stage(client.player) >= 2 ? "enchanted" : "apple"));
+                        ForcedTamingService.stage(client.player) >= 3 ? "enchanted" : "apple"));
         GrimoireStyle.fittedText(context, textRenderer, hint, 120, 212, 175, 0xFFBCC6D9, 0.55F);
         context.getMatrices().pop();
         super.render(context, mouseX, mouseY, delta);
